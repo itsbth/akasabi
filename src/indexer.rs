@@ -250,13 +250,16 @@ fn extract_next_string<R: Read>(parser: &mut EventReader<R>) -> String {
             XmlEvent::Characters(s) => {
                 buf.push_str(&s);
             }
-            XmlEvent::EndElement { name }
-                if matches!(
-                    name.local_name.as_str(),
-                    "keb" | "reb" | "gloss" | "pos" | "field" | "ent_seq"
-                ) =>
-            {
-                break;
+            XmlEvent::EndElement { name } => {
+                if name.local_name == "keb"
+                    || name.local_name == "reb"
+                    || name.local_name == "gloss"
+                    || name.local_name == "pos"
+                    || name.local_name == "field"
+                    || name.local_name == "ent_seq"
+                {
+                    break;
+                }
             }
             _ => {}
         }
