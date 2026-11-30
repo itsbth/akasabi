@@ -274,10 +274,14 @@ pub fn fetch_jmdict<P: AsRef<Path>>(url: &str, out_file: P) -> Result<()> {
     // Write to a temporary file first so an interrupted download doesn't
     // leave a truncated file behind that would be picked up next time.
     let mut tmp_name = out_file.as_os_str().to_owned();
-    tmp_name.push(".part");
+    // Unique per process, so concurrent downloads don't clobber each other.
+    tmp_name.push(format!(".{}.part", std::process::id()));
     let tmp_file = Path::new(&tmp_name);
     let result = (|| -> Result<()> {
-        let mut out = File::create(tmp_file)?;
+        let mut out = File::options()
+            .write(true)
+            .create_new(true)
+            .open(tmp_file)?;
         io::copy(&mut resp, &mut out)?;
         out.sync_all()?;
         std::fs::rename(tmp_file, out_file)?;
