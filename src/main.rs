@@ -81,6 +81,18 @@ enum Command {
     },
 }
 
+/// Decide whether to emit colored output.
+///
+/// `--color auto` enables color only when stdout is a TTY and `NO_COLOR` is
+/// unset or empty (see <https://no-color.org>).
+fn use_color(arg: &ColorArg, stdout_is_tty: bool, no_color: Option<&std::ffi::OsStr>) -> bool {
+    match arg {
+        ColorArg::Auto => stdout_is_tty && no_color.is_none_or(std::ffi::OsStr::is_empty),
+        ColorArg::Always => true,
+        ColorArg::Never => false,
+    }
+}
+
 // TODO: Refactor this into multiple functions
 #[allow(clippy::too_many_lines)]
 fn main() -> Result<()> {
@@ -107,14 +119,11 @@ fn main() -> Result<()> {
     };
 
     {
-        let color = match args.color {
-            ColorArg::Auto => {
-                nix::unistd::isatty(nix::libc::STDOUT_FILENO).unwrap_or(false)
-                    && std::env::var_os("NO_COLOR").is_none_or(|s| s.is_empty())
-            }
-            ColorArg::Always => true,
-            ColorArg::Never => false,
-        };
+        let color = use_color(
+            &args.color,
+            nix::unistd::isatty(nix::libc::STDOUT_FILENO).unwrap_or(false),
+            std::env::var_os("NO_COLOR").as_deref(),
+        );
 
         if color {
             Paint::enable_windows_ascii();
@@ -352,4 +361,32 @@ fn print_result(schema: &Schema, document: &TantivyDocument, _term: &str) {
         println!();
     }
     println!();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{use_color, ColorArg};
+    use std::ffi::OsStr;
+
+    #[test]
+    fn auto_colors_tty_without_no_color() {
+        assert!(use_color(&ColorArg::Auto, true, None));
+        assert!(use_color(&ColorArg::Auto, true, Some(OsStr::new(""))));
+    }
+
+    #[test]
+    fn auto_respects_no_color() {
+        assert!(!use_color(&ColorArg::Auto, true, Some(OsStr::new("1"))));
+    }
+
+    #[test]
+    fn auto_disables_color_when_not_tty() {
+        assert!(!use_color(&ColorArg::Auto, false, None));
+    }
+
+    #[test]
+    fn always_and_never_ignore_environment() {
+        assert!(use_color(&ColorArg::Always, false, Some(OsStr::new("1"))));
+        assert!(!use_color(&ColorArg::Never, true, None));
+    }
 }
