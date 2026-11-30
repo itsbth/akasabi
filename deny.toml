@@ -97,6 +97,14 @@ allow = [
     "Unicode-3.0",
     # fastdivide via tantivy; can we get rid of this?
     "zlib-acknowledgement",
+    # rustls / aws-lc / webpki / untrusted (via reqwest in lindera-dictionary)
+    "ISC",
+    "MIT-0",
+    "BSD-2-Clause",
+    # webpki-root-certs (Mozilla root certificate data)
+    "CDLA-Permissive-2.0",
+    # foldhash via hashbrown
+    "Zlib",
 ]
 # The confidence threshold for detecting a license from license text.
 # The higher the value, the more closely the license text must be to the
