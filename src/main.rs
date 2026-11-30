@@ -110,9 +110,7 @@ fn main() -> Result<()> {
         let color = match args.color {
             ColorArg::Auto => {
                 nix::unistd::isatty(nix::libc::STDOUT_FILENO).unwrap_or(false)
-                    && !std::env::var("NO_COLOR")
-                        .map(|s| s.is_empty())
-                        .unwrap_or(true)
+                    && std::env::var_os("NO_COLOR").is_none_or(|s| s.is_empty())
             }
             ColorArg::Always => true,
             ColorArg::Never => false,
