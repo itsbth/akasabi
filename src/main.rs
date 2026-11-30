@@ -10,13 +10,15 @@ use itertools::izip;
 use itertools::Itertools;
 use std::clone::Clone;
 use std::fs::create_dir_all;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tantivy::schema::{Schema, Value};
 use tantivy::{DocAddress, Index, Score, Searcher, TantivyDocument};
 use yansi::{Color, Paint, Style};
 
 mod config;
 mod indexer;
+
+const DEFAULT_JMDICT_URL: &str = "https://www.edrdg.org/pub/Nihongo/JMdict_e.gz";
 
 #[derive(clap::ValueEnum, Clone)]
 enum Field {
@@ -59,14 +61,13 @@ enum Command {
         #[clap(
             short,
             long,
-            help = "Path to JMdict.gz file",
-            default_value = "JMdict_e.gz"
+            help = "Path to JMdict_e.gz file (default: from config, then the data directory)"
         )]
-        path: String,
+        path: Option<PathBuf>,
         #[clap(
             short,
             long,
-            help = "Automatically download the latest JMdict.gz file if it doesn't exist"
+            help = "URL to download JMdict_e.gz from if the file doesn't exist"
         )]
         jmdict_url: Option<String>,
     },
@@ -169,14 +170,14 @@ fn main() -> Result<()> {
             }
         }
         Command::Index { path, jmdict_url } => {
-            let config_for_indexing = config::Config {
-                index: config.index.clone(),
-                jmdict: config::Jmdict {
-                    path: config.jmdict.path.clone(),
-                    url: jmdict_url.or(config.jmdict.url),
-                },
-            };
-            index_(&index, &schema, &path, &config_for_indexing)?;
+            // Try --path, config file, then default
+            let jmdict_path = path
+                .or(config.jmdict.path)
+                .unwrap_or_else(|| strategy.in_data_dir("JMdict_e.gz"));
+            let jmdict_url = jmdict_url
+                .or(config.jmdict.url)
+                .unwrap_or_else(|| DEFAULT_JMDICT_URL.to_string());
+            index_(&index, &schema, &jmdict_path, &jmdict_url)?;
         }
         Command::Info => {
             // Print program info; ie version and configuration (currently only resolved index path)
@@ -219,21 +220,20 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn index_(index: &Index, schema: &Schema, path: &str, config: &config::Config) -> Result<()> {
-    let jmdict_path = if std::path::Path::new(path).exists() {
-        path.to_string()
-    } else if let Some(url) = &config.jmdict.url {
-        println!("JMdict file not found at {path}, attempting to download from URL...");
+fn index_(index: &Index, schema: &Schema, path: &Path, url: &str) -> Result<()> {
+    if !path.exists() {
+        println!(
+            "JMdict file not found at {}, downloading...",
+            path.display()
+        );
+        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            create_dir_all(parent).context("Failed to create JMdict directory")?;
+        }
         indexer::fetch_jmdict(url, path)?;
-        path.to_string()
-    } else {
-        return Err(anyhow::anyhow!(
-            "JMdict file not found at '{path}' and no URL configured. \
-             Use --jmdict-url to specify a download URL or place the file at the specified path."
-        ));
-    };
-    
-    create_index(schema, &jmdict_path, index)?;
+    }
+
+    let path = path.to_str().context("JMdict path is not valid UTF-8")?;
+    create_index(schema, path, index)?;
     Ok(())
 }
 

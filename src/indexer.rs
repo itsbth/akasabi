@@ -1,7 +1,7 @@
 #![deny(clippy::all)]
 #![deny(clippy::pedantic)]
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use flate2::read::GzDecoder;
 use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
@@ -268,10 +268,29 @@ fn extract_next_string<R: Read>(parser: &mut EventReader<R>) -> String {
 }
 
 pub fn fetch_jmdict<P: AsRef<Path>>(url: &str, out_file: P) -> Result<()> {
+    let out_file = out_file.as_ref();
     println!("Downloading JMdict from {url}...");
-    let mut resp = reqwest::blocking::get(url)?;
-    let mut out = File::create(out_file)?;
-    io::copy(&mut resp, &mut out)?;
+    let mut resp = reqwest::blocking::get(url)
+        .and_then(reqwest::blocking::Response::error_for_status)
+        .with_context(|| format!("Failed to download JMdict from {url}"))?;
+
+    // Write to a temporary file first so an interrupted download doesn't
+    // leave a truncated file behind that would be picked up next time.
+    let mut tmp_name = out_file.as_os_str().to_owned();
+    tmp_name.push(".part");
+    let tmp_file = Path::new(&tmp_name);
+    let result = (|| -> Result<()> {
+        let mut out = File::create(tmp_file)?;
+        io::copy(&mut resp, &mut out)?;
+        out.sync_all()?;
+        std::fs::rename(tmp_file, out_file)?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(tmp_file);
+    }
+    result.with_context(|| format!("Failed to save JMdict to {}", out_file.display()))?;
+
     println!("Download complete.");
     Ok(())
 }

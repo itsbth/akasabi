@@ -1,5 +1,14 @@
+# Example akasabi configuration.
+#
+# Copy this file to your platform's config directory (run `akasabi info` to see
+# the exact path, e.g. ~/.config/akasabi/config.toml on Linux). Every setting is
+# optional; paths default to akasabi's data directory (e.g.
+# ~/.local/share/akasabi on Linux).
+
 [index]
-path = "/Users/itsbth/.local/share/akasabi/index"
+# path = "~/.local/share/akasabi/index"
 
 [jmdict]
-url = "ftp://ftp.edrdg.org/pub/Nihongo/JMdict_e.gz"
+# Where the JMdict_e.gz file is stored (and downloaded to if missing).
+# path = "~/.local/share/akasabi/JMdict_e.gz"
+url = "https://www.edrdg.org/pub/Nihongo/JMdict_e.gz"

@@ -14,7 +14,7 @@ tbd
 
 ### Creating the index
 
-To create the index, run `akasabi index --path <path to JMdict_e.xml>`. You can use `--index` to specify the path to the index, which currently defaults to `./tmp` in the current directory.
+To create the index, run `akasabi index`. If no JMdict file exists yet, `JMdict_e.gz` is downloaded from <https://www.edrdg.org/pub/Nihongo/JMdict_e.gz> into akasabi's data directory (e.g. `~/.local/share/akasabi` on Linux) and indexed. Use `--path` to point at an existing `JMdict_e.gz`, `--jmdict-url` to download from a different mirror, and `--index` to choose where the index is stored (it defaults to the data directory too). See [config.toml](config.toml) for the equivalent config file settings.
 
 ### Searching
 
@@ -33,7 +33,7 @@ I hope to keep the dependency list short enought that maintaining this list is f
 - anyhow: error handling
 - flate2: decompress gzipped files (jmdict is distributed gzipped)
 - itertools: iterator utilities
-- reqwest: HTTP client for downloading jmdict (currently not fully implemented)
+- reqwest: HTTP client for downloading jmdict
 - wana_kana: romaji <-> kana conversion
 - xml: XML parsing
 - etcetera: get the user data directory (for the default index path)
