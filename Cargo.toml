@@ -16,7 +16,7 @@ itertools = "0.10.5"
 # Note: The embedded-ipadic feature requires network access during build to download
 # the IPADIC dictionary files. If build fails with dictionary download errors,
 # ensure network access is available or use an alternative dictionary loading method.
-lindera = { version = "1.4.1", features = ["embedded-ipadic"] }
+lindera = { version = "7.0.0", features = ["embedded-ipadic"] }
 lindera-ipadic = { version = "1.4.1", features = ["embedded-ipadic"] }
 lindera-tantivy = "1.1.1"
 reqwest = { version = "0.12.0", features = ["blocking"] }
